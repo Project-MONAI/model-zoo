@@ -1,0 +1,8 @@
+{
+    "network": "$@network_def.to(@device)",
+    "evaluator#amp": true,
+    "evaluator#amp_kwargs": {
+        "dtype": "$torch.bfloat16"
+    },
+    "evaluator#compile": true
+}

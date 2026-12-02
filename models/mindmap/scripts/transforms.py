@@ -46,7 +46,10 @@ _CONFORM_AFFINE_KEY = "mindmap_conform_affine"
 
 def _to_numpy(x) -> np.ndarray:
     if torch.is_tensor(x):
-        return x.detach().cpu().numpy()
+        t = x.detach()
+        if t.dtype in (torch.bfloat16, torch.float16):
+            t = t.float()
+        return t.cpu().numpy()
     return np.asarray(x)
 
 
