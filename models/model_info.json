@@ -2090,5 +2090,21 @@
     "vista3d_v0.5.11": {
         "checksum": "",
         "source": "https://huggingface.co/MONAI/vista3d/tree/0.5.11"
+    },
+    "brats_mri_segmentation_v0.5.5": {
+        "checksum": "36afdedb94f9d4690c5bb1187c394c31dd6e11bc",
+        "source": "https://github.com/Project-MONAI/model-zoo/releases/download/hosting_storage_v1/brats_mri_segmentation_v0.5.5.zip"
+    },
+    "pediatric_abdominal_ct_segmentation_v0.4.9": {
+        "checksum": "0dfd34e178e9aa1d52564a3ced4cec8f0cbc15e8",
+        "source": "https://github.com/Project-MONAI/model-zoo/releases/download/hosting_storage_v1/pediatric_abdominal_ct_segmentation_v0.4.9.zip"
+    },
+    "renalStructures_UNEST_segmentation_v0.2.9": {
+        "checksum": "e3148f5398676a8d3fb6472a45d6c1e81930879d",
+        "source": "https://github.com/Project-MONAI/model-zoo/releases/download/hosting_storage_v1/renalStructures_UNEST_segmentation_v0.2.9.zip"
+    },
+    "spleen_ct_segmentation_v0.6.2": {
+        "checksum": "55d07d7f7170fa26af49e80df43e62cb4aa9834a",
+        "source": "https://github.com/Project-MONAI/model-zoo/releases/download/hosting_storage_v1/spleen_ct_segmentation_v0.6.2.zip"
     }
 }
