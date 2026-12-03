@@ -1,0 +1,62 @@
+# Unconditional generation of synthetic porcine IVUS B-mode frames (256x256, 1 channel).
+# Research use only: outputs are synthetic and must not be used for clinical decisions.
+#
+#   python -m monai.bundle run --config_file configs/inference.yaml
+#   python -m monai.bundle run --config_file configs/inference.yaml --num_samples 64 --num_inference_steps 250
+imports:
+- $import torch
+- $import scripts
+
+bundle_root: .
+device: '$torch.device("cuda" if torch.cuda.is_available() else "cpu")'
+ckpt_path: '$@bundle_root + "/models/model.pt"'
+output_dir: '$@bundle_root + "/output"'
+
+image_dim: 256
+num_train_timesteps: 1000
+num_inference_steps: 100
+num_samples: 16
+batch_size: 16
+seed: 0
+# These three settings must match how the checkpoint was trained. This checkpoint was trained with
+# v-prediction and a zero-terminal-SNR cosine schedule, so it must be sampled with "trailing" timesteps.
+prediction_type: v_prediction
+# Rescale the cosine schedule so the last timestep is pure noise (Lin et al. 2024). Without it, or with
+# "leading" timesteps (which never visit t = 999), samples come out wrong.
+zero_terminal_snr: true
+# "trailing" = [999, 899, ..., 99] for 10 steps. "leading" = [900, 800, ..., 0], for epsilon-prediction
+# checkpoints. "monai" = whatever the installed MONAI produces (MONAI >= 1.6 starts at 999).
+timestep_spacing: trailing
+
+network_def:
+  _target_: scripts.net.IVUSDiffusionUNet
+  sample_size: '@image_dim'
+  in_channels: 1
+  out_channels: 1
+  layers_per_block: 2
+  block_out_channels: [128, 128, 256, 256, 512, 512]
+  down_block_types: [DownBlock2D, DownBlock2D, DownBlock2D, DownBlock2D, AttnDownBlock2D, DownBlock2D]
+  up_block_types: [UpBlock2D, AttnUpBlock2D, UpBlock2D, UpBlock2D, UpBlock2D, UpBlock2D]
+  attention_head_dim: 8
+  norm_num_groups: 32
+network: '$@network_def.to(@device)'
+
+# Same noise schedule the model was trained with (diffusers "squaredcos_cap_v2" == MONAI "cosine", then
+# rescaled by zero_terminal_snr), sampled deterministically with DDIM (eta = 0). clip_sample is off because the
+# model was trained without it. num_inference_steps must divide num_train_timesteps (1000): 50, 100, 250, 1000, ...
+scheduler:
+  _target_: monai.networks.schedulers.DDIMScheduler
+  num_train_timesteps: '@num_train_timesteps'
+  schedule: cosine
+  prediction_type: '@prediction_type'
+  clip_sample: false
+
+inferer:
+  _target_: monai.inferers.DiffusionInferer
+  scheduler: '@scheduler'
+
+load_state: '$@network.load_state_dict(torch.load(@ckpt_path, map_location=@device, weights_only=True))'
+
+run:
+- '@load_state'
+- '$scripts.generate.generate(network=@network, inferer=@inferer, scheduler=@scheduler, output_dir=@output_dir, num_samples=@num_samples, batch_size=@batch_size, image_size=@image_dim, num_inference_steps=@num_inference_steps, seed=@seed, device=@device, timestep_spacing=@timestep_spacing, zero_terminal_snr=@zero_terminal_snr)'
