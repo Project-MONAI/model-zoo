@@ -36,7 +36,7 @@ The data is split **by acquisition**, not by frame. Neighbouring frames in a pul
 4. Scale intensities from [0, 255] to [-1, 1].
 5. Training augmentation: the 8 lossless D4 transforms (90° rotations and mirroring). These suit rotationally symmetric IVUS and never interpolate the speckle.
 
-The preprocessing and training code are not part of this bundle. Training was run outside MONAI (diffusers + PyTorch on Amazon SageMaker), and this bundle provides inference only.
+The preprocessing code (steps 1-4) is not part of this bundle. The released weights were trained with a diffusers + PyTorch script on Amazon SageMaker. `configs/train.yaml` reproduces that recipe with MONAI's trainer (see [Training](#training)), but it was not the code that produced the released weights.
 
 #### **Training configuration**
 | | |
@@ -88,6 +88,23 @@ python -m monai.bundle run --config_file configs/inference.yaml --num_samples 64
 
 Do not change `prediction_type`, `zero_terminal_snr` or `timestep_spacing`: they describe how the weights were trained. Only DDIM sampling has been checked with this model.
 
+### Training
+`configs/train.yaml` trains the same network from scratch with `monai.engines.SupervisedTrainer`, following the released recipe: v-prediction on the zero-terminal-SNR cosine schedule, AdamW (lr 1e-4) with 500 warmup steps then cosine decay, gradient clipping at 1.0, D4 augmentation, and an EMA of the weights (decay 0.9999). The pieces MONAI does not provide (the v-prediction target, the learning-rate schedule, gradient clipping and the EMA) are in `scripts/training.py`.
+
+Prepare 256x256 8-bit grayscale PNG frames in `<dataset_dir>/train` and `<dataset_dir>/val` (preprocessing steps 1-4 above), then run:
+```
+python -m monai.bundle run --config_file configs/train.yaml --dataset_dir /path/to/frames
+```
+
+The defaults (batch size 8, 421 epochs, about 40,000 steps on 760 frames) match the released model and need a GPU with about 24 GB of memory. Mixed precision is off because gradient clipping needs unscaled gradients. Lower `batch_size` if memory is short. Set `ckpt_path` to start from a checkpoint, for example `models/model.pt` to fine-tune the released weights.
+
+Checkpoints are written to `output_dir`. Each holds the raw weights (`model`) and their EMA (`ema_model`). Sample from the EMA weights, as the released model does:
+```
+python -c "import torch; torch.save(torch.load('results/<run>/<checkpoint>.pt', weights_only=True)['ema_model'], 'models/model.pt')"
+```
+
+This config has been run end to end on a small network and a few frames, but has not been used to train a full model. Training with it gives a model of the same kind, not the released weights bit for bit.
+
 Noise for each batch is drawn on the CPU from `torch.Generator().manual_seed(seed + i)`. The same seed and batch size therefore give the same images on CPU, CUDA and MPS, up to floating-point drift.
 
 **TorchScript / TensorRT:** not supported. The network is a `diffusers.UNet2DModel`, which `torch.jit.script` cannot compile.
@@ -97,6 +114,7 @@ Inference at batch size 16 with 100 DDIM steps takes about 60 s on one A10G and 
 
 ## **Limitations**
 - **Evaluation is incomplete.** FID/KID against real frames have not been computed for this checkpoint, and the intensity numbers above come from 16 generated frames. Inside the field of view, samples are somewhat darker than the real test frames.
+- **The training config is untested at full scale.** `configs/train.yaml` reproduces the training recipe, but has only been run on a small network for 2 epochs.
 - **Sampling settings are fixed.** The weights only work with v-prediction, the zero-terminal-SNR schedule and trailing timesteps. Other samplers, and ancestral DDPM sampling, have not been checked.
 - **Little data diversity:** only 7 training acquisitions from porcine vessels and one device. The model has not been evaluated on human IVUS, other catheters or other frequencies.
 - **Evaluation:** FID/KID rest on a single 150-frame test acquisition. No reader study has been done.

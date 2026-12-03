@@ -1,0 +1,242 @@
+# Training config for the porcine IVUS DDPM, in the MONAI bundle format.
+# Research use only: outputs are synthetic and must not be used for clinical decisions.
+#
+# This follows the recipe the released weights were trained with (v-prediction, zero-terminal-SNR cosine schedule,
+# AdamW with warmup + cosine decay, gradient clipping, EMA weights). That training was run with a diffusers script, not
+# with this config, so training here does not reproduce the released weights bit for bit.
+#
+# Data: PNG frames in <dataset_dir>/train and <dataset_dir>/val, 256x256, 8-bit grayscale, already padded to a square and
+# resized (the preprocessing code is not part of this bundle). Split by acquisition, not by frame.
+#
+#   python -m monai.bundle run --config_file configs/train.yaml --dataset_dir /path/to/frames
+#
+# Default settings match the released model: batch size 8, ~420 epochs. Memory: the full-size network at batch size 8 needs a
+# GPU with about 24 GB in fp32 (mixed precision is off because gradient clipping needs unscaled gradients); lower batch_size
+# if it does not fit. Run from the bundle root. Each checkpoint in output_dir holds the raw weights ("model") and their EMA
+# ("ema_model"); sample from the EMA weights. See docs/README.md for turning them into models/model.pt.
+
+imports:
+- $import glob
+- $import os
+- $import datetime
+- $import torch
+- $import scripts
+- $import scripts.training
+- $import monai
+- $import operator
+
+image: $monai.utils.CommonKeys.IMAGE
+label: $monai.utils.CommonKeys.LABEL
+pred: $monai.utils.CommonKeys.PRED
+
+bundle_root: .
+device: '$torch.device("cuda" if torch.cuda.is_available() else "cpu")'
+# Empty: train from scratch, as the released weights were. Set it to a checkpoint (for example models/model.pt, to fine-tune
+# the released weights) to start from it instead.
+ckpt_path: ''
+# choose a new directory for every run
+output_dir: $datetime.datetime.now().strftime('./results/output_%y%m%d_%H%M%S')
+dataset_dir: ./data
+
+image_dim: 256
+num_train_timesteps: 1000
+# These three describe the objective and must match models/model.pt and configs/inference.yaml.
+prediction_type: v_prediction
+zero_terminal_snr: true
+
+# Training-specific
+batch_size: 8
+num_workers: 4
+num_epochs: 421
+val_interval: 5
+save_interval: 20
+lr: 0.0001
+weight_decay: 0.0
+warmup_steps: 500
+grad_clip: 1.0
+ema_decay: 0.9999
+use_amp: false
+seed: 42
+
+network_def:
+  _target_: scripts.net.IVUSDiffusionUNet
+  sample_size: '@image_dim'
+  in_channels: 1
+  out_channels: 1
+  layers_per_block: 2
+  block_out_channels: [128, 128, 256, 256, 512, 512]
+  down_block_types: [DownBlock2D, DownBlock2D, DownBlock2D, DownBlock2D, AttnDownBlock2D, DownBlock2D]
+  up_block_types: [UpBlock2D, AttnUpBlock2D, UpBlock2D, UpBlock2D, UpBlock2D, UpBlock2D]
+  attention_head_dim: 8
+  norm_num_groups: 32
+  dropout: 0.1
+network: '$@network_def.to(@device)'
+
+scheduler:
+  _target_: monai.networks.schedulers.DDPMScheduler
+  num_train_timesteps: '@num_train_timesteps'
+  schedule: cosine
+  prediction_type: '@prediction_type'
+  clip_sample: false
+
+inferer:
+  _target_: monai.inferers.DiffusionInferer
+  scheduler: '@scheduler'
+
+train_datalist: '$[{"image": f} for f in sorted(glob.glob(@dataset_dir + "/train/*.png"))]'
+val_datalist: '$[{"image": f} for f in sorted(glob.glob(@dataset_dir + "/val/*.png"))]'
+
+# [0, 255] -> [-1, 1], the model's working range
+preprocessing_transforms:
+- _target_: LoadImaged
+  keys: '@image'
+  image_only: true
+  reader: PILReader
+  reverse_indexing: false
+- _target_: EnsureChannelFirstd
+  keys: '@image'
+- _target_: ScaleIntensityRanged
+  keys: '@image'
+  a_min: 0.0
+  a_max: 255.0
+  b_min: -1.0
+  b_max: 1.0
+  clip: true
+
+loss:
+  _target_: torch.nn.MSELoss
+
+optimizer:
+  _target_: torch.optim.AdamW
+  params: $@network.parameters()
+  lr: '@lr'
+  weight_decay: '@weight_decay'
+
+lr_scheduler:
+  _target_: torch.optim.lr_scheduler.LambdaLR
+  optimizer: '@optimizer'
+  lr_lambda: '$scripts.training.cosine_with_warmup(@warmup_steps, @num_epochs * len(@train#dataloader))'
+
+# Draws noise and a timestep per image, and gives the loss target (the velocity v for v-prediction).
+prepare_batch:
+  _target_: scripts.training.VelocityPrepareBatch
+  num_train_timesteps: '@num_train_timesteps'
+  scheduler: '@scheduler'
+
+train:
+  # The 8 lossless D4 transforms (90 degree rotations and mirroring): a rotation by k in {1, 2, 3} with probability 3/4
+  # and a mirror with probability 1/2 give each of the 8 elements equal probability, with no interpolation of the speckle.
+  random_transforms:
+  - _target_: RandRotate90d
+    keys: '@image'
+    prob: 0.75
+    max_k: 3
+    spatial_axes: [0, 1]
+  - _target_: RandFlipd
+    keys: '@image'
+    prob: 0.5
+    spatial_axis: 0
+  preprocessing:
+    _target_: Compose
+    transforms: '$@preprocessing_transforms + @train#random_transforms'
+  dataset:
+    _target_: Dataset
+    data: '@train_datalist'
+    transform: '@train#preprocessing'
+  dataloader:
+    _target_: DataLoader
+    dataset: '@train#dataset'
+    batch_size: '@batch_size'
+    num_workers: '@num_workers'
+    persistent_workers: '$@num_workers > 0'
+    shuffle: true
+    drop_last: true
+  inferer: '@inferer'
+  handlers:
+  - _target_: CheckpointLoader
+    _disabled_: $not os.path.exists(@ckpt_path)
+    load_path: '@ckpt_path'
+    load_dict:
+      model: '@network'
+  - _target_: scripts.training.GradientClip
+    network: '@network'
+    max_norm: '@grad_clip'
+  # Handler index 2: the EMA of the weights, saved below as "ema_model". Keep it at this position or update the reference.
+  - _target_: scripts.training.EMA
+    network: '@network'
+    decay: '@ema_decay'
+  - _target_: LrScheduleHandler
+    lr_scheduler: '@lr_scheduler'
+    print_lr: true
+    epoch_level: false
+  - _target_: ValidationHandler
+    validator: '@validate#evaluator'
+    epoch_level: true
+    interval: '@val_interval'
+  - _target_: CheckpointSaver
+    save_dir: '@output_dir'
+    save_dict:
+      model: '@network'
+      ema_model: '$@train#handlers#2.model'
+    save_interval: '@save_interval'
+    save_final: true
+    epoch_level: true
+  - _target_: StatsHandler
+    tag_name: train_loss
+    output_transform: $monai.handlers.from_engine(["loss"], first=True)
+  trainer:
+    _target_: SupervisedTrainer
+    max_epochs: '@num_epochs'
+    device: '@device'
+    train_data_loader: '@train#dataloader'
+    network: '@network'
+    loss_function: '@loss'
+    optimizer: '@optimizer'
+    inferer: '@train#inferer'
+    prepare_batch: '@prepare_batch'
+    metric_cmp_fn: '$operator.lt'
+    train_handlers: '@train#handlers'
+    amp: '@use_amp'
+
+# Validation reports the same loss on held-out frames (random noise and timesteps, so it fluctuates).
+validate:
+  preprocessing:
+    _target_: Compose
+    transforms: '@preprocessing_transforms'
+  dataset:
+    _target_: Dataset
+    data: '@val_datalist'
+    transform: '@validate#preprocessing'
+  dataloader:
+    _target_: DataLoader
+    dataset: '@validate#dataset'
+    batch_size: '@batch_size'
+    num_workers: '@num_workers'
+    persistent_workers: '$@num_workers > 0'
+    shuffle: false
+  inferer: '@inferer'
+  key_metric:
+    val_mean_squared_error:
+      _target_: MeanSquaredError
+      output_transform: $monai.handlers.from_engine([@pred, @label])
+  handlers:
+  - _target_: StatsHandler
+    iteration_log: false
+  evaluator:
+    _target_: SupervisedEvaluator
+    device: '@device'
+    val_data_loader: '@validate#dataloader'
+    network: '@network'
+    amp: '@use_amp'
+    inferer: '@validate#inferer'
+    prepare_batch: '@prepare_batch'
+    key_val_metric: '@validate#key_metric'
+    metric_cmp_fn: '$operator.lt'
+    val_handlers: '@validate#handlers'
+
+initialize:
+- '$monai.utils.set_determinism(@seed)'
+# MONAI schedulers have no zero-terminal-SNR option, so rescale the noise schedule before the first step.
+- '$scripts.generate.apply_zero_terminal_snr(@scheduler) if @zero_terminal_snr else None'
+run:
+- '$@train#trainer.run()'
