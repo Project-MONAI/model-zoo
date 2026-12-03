@@ -21,14 +21,14 @@ einops
 nibabel
 pyyaml
 jsonschema
-gdown>=4.5.4,<6.0.0
+gdown>=4.7.3
 tensorboard
 parameterized
 pillow!=8.3.0  # https://github.com/python-pillow/Pillow/issues/5571
 itk>=5.2
 scikit-learn
 pandas
-cucim==22.8.1; platform_system == "Linux"
+cucim-cu13; platform_system == "Linux"
 scikit-image>=0.19.0
 PyGithub
-huggingface_hub==0.29.3
+huggingface_hub
