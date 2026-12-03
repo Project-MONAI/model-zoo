@@ -2106,5 +2106,13 @@
     "spleen_ct_segmentation_v0.6.2": {
         "checksum": "55d07d7f7170fa26af49e80df43e62cb4aa9834a",
         "source": "https://github.com/Project-MONAI/model-zoo/releases/download/hosting_storage_v1/spleen_ct_segmentation_v0.6.2.zip"
+    },
+    "mindmap_v0.1.0": {
+        "checksum": "ef8fd4b5095380fc9c1b6f63ef39f15b4609f2a0",
+        "source": "https://github.com/Project-MONAI/model-zoo/releases/download/hosting_storage_v1/mindmap_v0.1.0.zip"
+    },
+    "mindgrab_v0.1.0": {
+        "checksum": "670e6c25dfed19fc1ae72a63bcba532732773112",
+        "source": "https://github.com/Project-MONAI/model-zoo/releases/download/hosting_storage_v1/mindgrab_v0.1.0.zip"
     }
 }
