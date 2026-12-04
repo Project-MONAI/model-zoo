@@ -1,7 +1,8 @@
 {
     "schema": "https://github.com/Project-MONAI/MONAI-extra-test-data/releases/download/0.8.1/meta_schema_20240725.json",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "changelog": {
+        "0.2.0": "add an optional ROCm inference config for AMD GPUs",
         "0.1.0": "initialize the model package structure"
     },
     "monai_version": "1.6.0",
