@@ -1,0 +1,68 @@
+{
+    "schema": "https://github.com/Project-MONAI/MONAI-extra-test-data/releases/download/0.8.1/meta_schema_20240725.json",
+    "version": "0.1.0",
+    "changelog": {
+        "0.1.0": "Initial release: 113.7M-parameter pixel-space DDPM (v-prediction, zero-terminal-SNR cosine schedule) trained from scratch on mosaic-nuevosono B-mode frames"
+    },
+    "monai_version": "1.6.1",
+    "pytorch_version": "2.13.0",
+    "numpy_version": "2.2.6",
+    "required_packages_version": {
+        "diffusers": ">=0.41.0",
+        "pillow": ">=12.3.0",
+        "pyyaml": "6.0.2",
+        "fire": "0.7.1"
+    },
+    "name": "Porcine IVUS DDPM Image Generation",
+    "task": "Unconditional synthesis of intravascular ultrasound (IVUS) B-mode frames",
+    "description": "A denoising diffusion probabilistic model trained from scratch to generate 256x256 grayscale porcine intravascular ultrasound (IVUS, 30 MHz rotational catheter) B-mode cross-sections. Trained on 760 frames from 7 acquisitions of the NVIDIA Open-H-RF mosaic-nuevosono dataset; one acquisition each was held out for validation and test. The model predicts velocity (v-prediction) on a zero-terminal-SNR cosine schedule, and samples are produced with a DDIM sampler using trailing timesteps through monai.inferers.DiffusionInferer. See docs/README.md for evaluation and limitations.",
+    "authors": "Vikash Gupta",
+    "copyright": "Copyright (c) Amazon.com, Inc. or its affiliates",
+    "data_source": "NVIDIA Open-H-RF, mosaic-nuevosono subset (https://huggingface.co/datasets/nvidia/Open-H-RF), CC BY 4.0",
+    "data_type": "png",
+    "image_classes": "Single-channel B-mode magnitude, scaled from [0, 255] to [-1, 1]",
+    "intended_use": "This is suitable for research purposes only. Generated images are synthetic and must not be used for diagnosis or clinical decision making.",
+    "references": [
+        "Ho, J., Jain, A. and Abbeel, P. Denoising Diffusion Probabilistic Models. NeurIPS 2020. https://arxiv.org/abs/2006.11239",
+        "Nichol, A. and Dhariwal, P. Improved Denoising Diffusion Probabilistic Models. ICML 2021. https://arxiv.org/abs/2102.09672",
+        "Song, J., Meng, C. and Ermon, S. Denoising Diffusion Implicit Models. ICLR 2021. https://arxiv.org/abs/2010.02502"
+    ],
+    "network_data_format": {
+        "inputs": {
+            "image": {
+                "type": "image",
+                "format": "magnitude",
+                "modality": "US",
+                "num_channels": 1,
+                "spatial_shape": [
+                    256,
+                    256
+                ],
+                "dtype": "float32",
+                "value_range": [],
+                "is_patch_data": false,
+                "channel_def": {
+                    "0": "noisy image x_t"
+                }
+            }
+        },
+        "outputs": {
+            "pred": {
+                "type": "image",
+                "format": "magnitude",
+                "modality": "US",
+                "num_channels": 1,
+                "spatial_shape": [
+                    256,
+                    256
+                ],
+                "dtype": "float32",
+                "value_range": [],
+                "is_patch_data": false,
+                "channel_def": {
+                    "0": "predicted velocity v"
+                }
+            }
+        }
+    }
+}
