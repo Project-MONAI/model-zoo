@@ -74,7 +74,7 @@ The floor is high because acquisitions differ from each other and the test set h
 **Earlier checkpoint.** An ε-prediction model with the same architecture and data (not released) produced images that were about 5x too bright (mean 127.9) with grey static outside the scan circle, and its KID against the test set was 0.486. Changing the sampler or step count did not help. Switching to v-prediction with zero-terminal-SNR fixed the intensity.
 
 ## **MONAI Bundle Commands**
-Install the dependencies listed in `configs/metadata.json`. `diffusers` provides the U-Net layers. Run all commands from the bundle root.
+Install the dependencies listed in `configs/metadata.json`. The minimum versions there are the newest that install on Python 3.10. On Python 3.11 or newer, use Pillow 13.0.0 or newer, which fixes known vulnerabilities in earlier Pillow releases. `diffusers` provides the U-Net layers. Run all commands from the bundle root.
 
 Generate 16 PNGs into `./output` (GPU if available, else CPU):
 ```
