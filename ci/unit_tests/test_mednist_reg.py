@@ -9,8 +9,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import yaml
 from monai.bundle import ConfigParser
