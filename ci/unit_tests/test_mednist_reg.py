@@ -12,7 +12,6 @@
 import unittest
 from pathlib import Path
 
-import yaml
 from monai.bundle import ConfigParser
 from monai.handlers import IgniteMetricHandler
 from monai.losses import GlobalMutualInformationLoss
@@ -24,18 +23,8 @@ class TestMedNISTReg(unittest.TestCase):
         repo_root = Path(__file__).resolve().parents[2]
         config_path = repo_root / "models" / "mednist_reg" / "configs" / "train.yaml"
 
-        with config_path.open(encoding="utf-8") as config_file:
-            train_config = yaml.safe_load(config_file)
-
-        metric_handler_config = train_config["loss_metric"]["metric_handler"]
-        self.assertEqual(metric_handler_config["_target_"], "IgniteMetricHandler")
-
-        parser = ConfigParser(
-            {
-                "loss_metric": {"metric_handler": metric_handler_config},
-                "mutual_info_loss": train_config["mutual_info_loss"],
-            }
-        )
+        parser = ConfigParser()
+        parser.read_config(str(config_path))
         metric_handler = parser.get_parsed_content("loss_metric#metric_handler")
 
         self.assertIsInstance(metric_handler, IgniteMetricHandler)
