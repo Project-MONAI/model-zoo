@@ -154,7 +154,8 @@ train:
   inferer: '@inferer'
   handlers:
   - _target_: CheckpointLoader
-    _disabled_: $not os.path.exists(@ckpt_path)
+    # off only when ckpt_path is empty; a typo in a non-empty path must fail instead of silently training from scratch
+    _disabled_: $not @ckpt_path
     load_path: '@ckpt_path'
     load_dict:
       model: '@network'

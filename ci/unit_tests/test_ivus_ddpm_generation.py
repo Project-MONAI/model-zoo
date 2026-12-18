@@ -75,7 +75,7 @@ class TestIVUSDDPMTrain(unittest.TestCase):
         shutil.rmtree(self.dataset_dir)
         shutil.rmtree(self.output_dir)
 
-    def test_train_config(self):
+    def _workflow(self, **extra):
         bundle_root = "models/ivus_ddpm_generation"
         sys.path = [bundle_root] + sys.path
         override = {
@@ -89,13 +89,24 @@ class TestIVUSDDPMTrain(unittest.TestCase):
             "warmup_steps": 1,
             "network_def#block_out_channels": [32, 32, 64, 64, 64, 64],
         }
-        trainer = ConfigWorkflow(
+        override.update(extra)
+        return ConfigWorkflow(
             workflow_type="train",
             config_file=os.path.join(bundle_root, "configs/train.yaml"),
             logging_file=os.path.join(bundle_root, "configs/logging.conf"),
             meta_file=os.path.join(bundle_root, "configs/metadata.json"),
             **override,
         )
+
+    def test_missing_checkpoint_fails(self):
+        # a typo in a non-empty ckpt_path must not silently train from scratch
+        trainer = self._workflow(ckpt_path=os.path.join(self.output_dir, "missing.pt"))
+        with self.assertRaises(Exception):
+            trainer.initialize()
+            trainer.run()
+
+    def test_train_config(self):
+        trainer = self._workflow()
         check_workflow(trainer, check_properties=True)
 
         ckpts = glob.glob(os.path.join(self.output_dir, "*final*.pt"))

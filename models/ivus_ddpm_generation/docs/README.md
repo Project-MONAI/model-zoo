@@ -91,7 +91,7 @@ Do not change `prediction_type`, `zero_terminal_snr` or `timestep_spacing`: they
 ### Training
 `configs/train.yaml` trains the same network from scratch with `monai.engines.SupervisedTrainer`, following the released recipe: v-prediction on the zero-terminal-SNR cosine schedule, AdamW (lr 1e-4) with 500 warmup steps then cosine decay, gradient clipping at 1.0, D4 augmentation, and an EMA of the weights (decay 0.9999). The pieces MONAI does not provide (the v-prediction target, the learning-rate schedule, gradient clipping and the EMA) are in `scripts/training.py`.
 
-Prepare 256x256 8-bit grayscale PNG frames in `<dataset_dir>/train` and `<dataset_dir>/val` (preprocessing steps 1-4 above), then run:
+Prepare 256x256 8-bit grayscale PNG frames in `<dataset_dir>/train` and `<dataset_dir>/val` (preprocessing steps 1-3 above, so the pixels stay in [0, 255]; `train.yaml` does the scaling of step 4 and the augmentation of step 5), then run:
 ```
 python -m monai.bundle run --config_file configs/train.yaml --dataset_dir /path/to/frames
 ```
