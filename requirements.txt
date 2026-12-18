@@ -1,2 +1,2 @@
-torch
+torch<2.6.0  # need to exclude PyTorch >=1.6.0 until MONAI accounts for Torchscript being removed
 monai>=1.6.0
