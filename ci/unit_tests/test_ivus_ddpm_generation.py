@@ -101,7 +101,7 @@ class TestIVUSDDPMTrain(unittest.TestCase):
     def test_missing_checkpoint_fails(self):
         # a typo in a non-empty ckpt_path must not silently train from scratch
         trainer = self._workflow(ckpt_path=os.path.join(self.output_dir, "missing.pt"))
-        with self.assertRaises(Exception):
+        with self.assertRaises(RuntimeError):
             trainer.initialize()
             trainer.run()
 
