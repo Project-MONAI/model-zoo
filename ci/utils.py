@@ -149,6 +149,9 @@ def get_latest_version(bundle_name: str, model_info_path: str):
         if bundle_name in k:
             versions.append(k.split(f"{bundle_name}_v")[1])
 
+    if not versions:
+        raise ValueError(f"Cannot find entries for bundle {bundle_name!r} in model info file {model_info_path!r}.")
+
     return sorted(versions)[-1]
 
 

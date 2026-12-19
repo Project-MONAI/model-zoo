@@ -9,17 +9,17 @@
         "0.2.0": "set image_only to False",
         "0.1.0": "complete the model package"
     },
-    "monai_version": "1.3.0",
-    "pytorch_version": "1.13.1",
-    "numpy_version": "1.24.3",
+    "monai_version": "1.6.2",
+    "pytorch_version": "2.12.1",
+    "numpy_version": "2.4.6",
     "optional_packages_version": {
-        "nibabel": "5.1.0",
-        "pytorch-ignite": "0.4.11",
-        "einops": "0.6.1",
-        "fire": "0.5.0",
-        "torchvision": "0.14.1",
+        "nibabel": "5.5.0",
+        "pytorch-ignite": "0.5.5",
+        "einops": "0.8.2",
+        "fire": "0.7.1",
+        "torchvision": "0.27.1",
         "tensorboard": "2.17.0",
-        "scipy": "1.13.1"
+        "scipy": "1.17.1"
     },
     "name": "Renal Structures CECT Segmentation",
     "task": "Multi-class Segmentation of Renal Structures in Contrast-Enhanced CT",

@@ -1,2 +1,2 @@
-torch<2.14.0  # temporary version restriction to avoid deprecation error
-monai>=1.2.0
+torch<2.16.0  # need to exclude PyTorch >=2.16.0 until MONAI accounts for Torchscript being removed
+monai>=1.6.0
