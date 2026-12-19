@@ -1,7 +1,8 @@
 {
-    "schema": "https://github.com/Project-MONAI/MONAI-extra-test-data/releases/download/0.8.1/meta_schema_20220324.json",
-    "version": "0.3.5",
+    "schema": "https://github.com/Project-MONAI/MONAI-extra-test-data/releases/download/0.8.1/meta_schema_20240725.json",
+    "version": "0.3.6",
     "changelog": {
+        "0.3.6": "updates to dependency versions",
         "0.3.5": "enhance metadata with improved descriptions",
         "0.3.4": "update to huggingface hosting",
         "0.3.3": "update AddChanneld with EnsureChannelFirstd",
@@ -11,12 +12,12 @@
         "0.2.0": "unify naming",
         "0.1.0": "Initial version"
     },
-    "monai_version": "1.3.0",
-    "pytorch_version": "1.13.0",
-    "numpy_version": "1.21.2",
-    "optional_packages_version": {
-        "nibabel": "3.2.1",
-        "pytorch-ignite": "0.4.8"
+    "monai_version": "1.6.2",
+    "pytorch_version": "2.12.1",
+    "numpy_version": "2.4.6",
+    "required_packages_version": {
+        "nibabel": "5.5.0",
+        "pytorch-ignite": "0.5.5"
     },
     "name": "Ventricular Short Axis 3-Label Segmentation",
     "task": "Cardiac MRI Segmentation of Left and Right Ventricles",
