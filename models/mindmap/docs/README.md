@@ -57,6 +57,38 @@ Output files are written to `<bundle_root>/eval/<case>/<case>_mindmap.nii.gz` by
 
 This model is designed for **whole-volume** inference: `scripts/network.py`'s `GroupNorm` layers compute their statistics from the entire `256x256x256` conformed volume, so `configs/inference.json` intentionally uses `SimpleInferer`, not `SlidingWindowInferer` -- windowing would compute normalization statistics over a sub-volume instead of the whole brain and would not reproduce the reference implementation's output.
 
+## Execute inference on AMD GPUs (ROCm)
+
+`configs/inference_rocm.json` is an optional overlay for AMD GPUs. It enables autocast in
+`bfloat16` and enables `torch.compile` through the evaluator's `compile` option.
+
+A bundle config cannot set environment variables. Export the following before the run:
+
+```bash
+export MIOPEN_FIND_MODE=1      # benchmark all convolution solvers
+export MIOPEN_FIND_ENFORCE=4   # exhaustive search, write the result to the user perf-db
+export TORCHINDUCTOR_MAX_AUTOTUNE=1
+export TORCHINDUCTOR_COORDINATE_DESCENT_TUNING=1
+export TORCHINDUCTOR_EPILOGUE_FUSION=1
+export TORCHINDUCTOR_MAX_AUTOTUNE_CONV_BACKENDS=ATEN,TRITON,CK
+export MIOPEN_USER_DB_PATH=/tmp/miopen_cache_${USER}
+export MIOPEN_CUSTOM_CACHE_DIR=$MIOPEN_USER_DB_PATH
+mkdir -p "$MIOPEN_USER_DB_PATH"
+```
+
+The first run is considerably slower than the ones after it: MIOpen searches for a convolution
+solver and Inductor compiles and autotunes the kernels. Both results are cached under
+`$MIOPEN_USER_DB_PATH` and Inductor's cache, so keep them for later runs.
+
+The two `MIOPEN_FIND_*` lines are only needed for that first run. `MIOPEN_FIND_ENFORCE=4`
+repeats the search on every call, so once the perf-db is populated,
+`unset MIOPEN_FIND_MODE MIOPEN_FIND_ENFORCE`. Keep the rest of the block exported,
+including the same `MIOPEN_USER_DB_PATH`, so the tuned entries are reused.
+
+```
+python -m monai.bundle run evaluating --meta_file configs/metadata.json --config_file "['configs/inference.json', 'configs/inference_rocm.json']" --logging_file configs/logging.conf --dataset_dir <folder containing input .nii/.nii.gz files>
+```
+
 ## **System Configuration**
 
 The network itself is small (~195K parameters counting the classifier bias) and runs comfortably on CPU; most of the cost is the `256^3` preprocessing/postprocessing resampling and the largest-connected-component pass, implemented in NumPy/SciPy in this bundle (the upstream reference implementation's own C/CUDA/Metal engines are considerably faster for production/interactive use). No training configuration is provided by this port.
