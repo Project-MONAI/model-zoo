@@ -177,7 +177,7 @@ handlers:
 
 loss_metric:
   metric_handler:
-    _target_: IgniteMetric
+    _target_: IgniteMetricHandler
     output_transform: "$monai.handlers.from_engine(['pred', 'label'])"
     metric_fn:
       _target_: LossMetric
