@@ -1,0 +1,5 @@
+large_files:
+- path: "models/model.pt"
+  url: "https://huggingface.co/amazon/ivus_ddpm_generation/resolve/main/models/model.pt"
+  hash_val: "3555d0247721ea2f85ce6c9a80cc9bcce848c625c7fb01adaa5ea5db46bdf54a"
+  hash_type: "sha256"

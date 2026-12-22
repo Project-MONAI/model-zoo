@@ -1,0 +1,20 @@
+Third Party Licenses
+-----------------------------------------------------------------------
+
+/*********************************************************************/
+i. NVIDIA Open-H-RF -- mosaic-nuevosono subset (porcine IVUS)
+   https://huggingface.co/datasets/nvidia/Open-H-RF
+/*********************************************************************/
+
+The model weights in this bundle were trained on B-mode frames from the
+mosaic-nuevosono subset of the NVIDIA Open-H-RF dataset (Mosaic Intelligence -
+NuevoSono IVUS porcine dataset), which is licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+You must give appropriate credit to the dataset authors, provide a link to the
+license, and indicate if changes were made. Changes made for this bundle:
+B-mode frames were extracted, a 2-pixel border outside the scan circle was
+blanked in the 15_* acquisitions, and frames were zero-padded to square and
+resized to 256x256 8-bit grayscale. No raw RF data or segmentation masks were
+used. No dataset images are redistributed in this bundle.

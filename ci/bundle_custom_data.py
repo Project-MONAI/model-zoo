@@ -24,6 +24,7 @@ exclude_verify_shape_list = [
     "cxr_image_synthesis_latent_diffusion_model",
     "brain_image_synthesis_latent_diffusion_model",
     "retinalOCT_RPD_segmentation",
+    "ivus_ddpm_generation",
 ]
 
 # This list is used for our CI tests to determine whether a bundle contains the preferred files.
@@ -55,6 +56,7 @@ exclude_verify_torchscript_list = [
     "retinalOCT_RPD_segmentation",
     "mindmap",
     "mindgrab",
+    "ivus_ddpm_generation",
 ]
 
 # This list is used for our CI tests to determine whether a bundle needs to be tested after downloading
